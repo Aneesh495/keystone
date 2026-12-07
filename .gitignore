@@ -32,6 +32,7 @@ native/bin/
 bin/keystone_bench
 lib/
 *.o
+native/src/*.d
 *.so
 *.dylib
 *.a
