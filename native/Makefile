@@ -16,6 +16,7 @@ BENCH_BIN := bin/keystone_bench
 
 SRCS := src/simd_scan.c src/keystone_accel.c
 OBJS := $(SRCS:.c=.o)
+DEPS := $(OBJS:.o=.d) src/benchmark.d
 
 .PHONY: all clean bench
 
@@ -31,11 +32,13 @@ $(BENCH_BIN): src/benchmark.o $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 	@echo "Built benchmark binary: $@"
 
-%.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+%.o: %.c Makefile
+	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
 bench: $(BENCH_BIN)
 	@./$(BENCH_BIN)
 
 clean:
-	rm -rf src/*.o lib bin
+	rm -rf src/*.o $(DEPS) lib bin
+
+-include $(DEPS)
