@@ -23,8 +23,8 @@ build: build-native
 build-native:
 	$(MAKE) -C native all
 	@mkdir -p lib bin
-	@cp -f native/lib/* lib/ 2>/dev/null || true
-	@cp -f native/bin/* bin/ 2>/dev/null || true
+	@cp -f native/lib/libkeystone_accel.$(DYLIB_EXT) lib/
+	@cp -f native/bin/keystone_bench bin/
 	@echo "Native library and benchmark synced to lib/ and bin/"
 
 build-bench: build-native
