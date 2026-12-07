@@ -3,6 +3,10 @@
  * Compares naive scalar byte-by-byte scanning with SIMD/SWAR parallel scanning.
  */
 
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "keystone_accel.h"
 #include <stdio.h>
 #include <stdlib.h>
