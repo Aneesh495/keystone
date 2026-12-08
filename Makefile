@@ -51,5 +51,6 @@ verify:
 	@./scripts/verify.sh
 
 clean:
+	$(MAKE) -C native clean
 	rm -rf lib/*.dylib lib/*.so bin/keystone_bench storage/test_* app/transactions/storage/
 	@echo "Clean completed."
