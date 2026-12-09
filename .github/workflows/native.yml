@@ -19,3 +19,18 @@ jobs:
           cmp native/lib/libkeystone_accel.so lib/libkeystone_accel.so
           cmp native/bin/keystone_bench bin/keystone_bench
           bin/keystone_bench
+      - name: Load the staged library from outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          python3 - "$GITHUB_WORKSPACE/lib/libkeystone_accel.so" <<'PYTHON'
+          import ctypes
+          import sys
+
+          library = ctypes.CDLL(sys.argv[1])
+          validate = library.keystone_validate_ascii_fast
+          validate.argtypes = (ctypes.c_char_p, ctypes.c_size_t)
+          validate.restype = ctypes.c_bool
+          for data, expected in ((b"ISA*00~", True), (b"ISA*\xff~", False)):
+              if validate(data, len(data)) != expected:
+                  raise SystemExit(f"Unexpected ASCII validation result for {data!r}")
+          PYTHON
