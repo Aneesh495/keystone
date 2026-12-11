@@ -52,5 +52,5 @@ verify:
 
 clean:
 	$(MAKE) -C native clean
-	rm -rf lib/*.dylib lib/*.so bin/keystone_bench storage/test_* app/transactions/storage/
+	rm -f lib/libkeystone_accel.dylib lib/libkeystone_accel.so bin/keystone_bench
 	@echo "Clean completed."
