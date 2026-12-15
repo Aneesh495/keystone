@@ -49,11 +49,17 @@ class KeystoneClient:
                     warnings=data.get("warnings", []),
                 )
         except urllib.error.HTTPError as e:
-            err_data = json.loads(e.read().decode("utf-8"))
+            with e:
+                body = e.read()
+            try:
+                err_data = json.loads(body)
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                err_data = None
+            message = err_data.get("error") if isinstance(err_data, dict) else None
             return ParseResult(
                 success=False,
                 ast={},
-                errors=[err_data.get("error", str(e))],
+                errors=[message if isinstance(message, str) and message else str(e)],
             )
 
     def fetch_metrics(self) -> str:
