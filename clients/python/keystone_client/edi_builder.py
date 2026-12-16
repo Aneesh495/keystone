@@ -55,18 +55,23 @@ class EdiBuilder:
         date_long = now.strftime("%Y%m%d")
         time_short = now.strftime("%H%M")
 
-        return (
-            f"UNB+UNOA:2+{sender_id}:ZZ+{receiver_id}:ZZ+{date_short}:{time_short}+REF0001'\n"
-            f"UNH+MSG001+ORDERS:D:96A:UN'\n"
-            f"BGM+220+{order_number}+9'\n"
-            f"DTM+137:{date_long}:102'\n"
-            f"NAD+BY+BUYER_ID::9'\n"
-            f"LIN+1++ITEM-9988:EN'\n"
-            f"QTY+21:{item_qty}'\n"
-            f"UNS+S'\n"
-            f"UNT+7+MSG001'\n"
-            f"UNZ+1+REF0001'"
-        )
+        message_reference = "MSG001"
+        message_segments = [
+            f"UNH+{message_reference}+ORDERS:D:96A:UN'",
+            f"BGM+220+{order_number}+9'",
+            f"DTM+137:{date_long}:102'",
+            "NAD+BY+BUYER_ID::9'",
+            "LIN+1++ITEM-9988:EN'",
+            f"QTY+21:{item_qty}'",
+            "UNS+S'",
+        ]
+        # UNT counts the message header and trailer but not the interchange.
+        message_segments.append(f"UNT+{len(message_segments) + 1}+{message_reference}'")
+        return "\n".join([
+            f"UNB+UNOA:2+{sender_id}:ZZ+{receiver_id}:ZZ+{date_short}:{time_short}+REF0001'",
+            *message_segments,
+            "UNZ+1+REF0001'",
+        ])
 
     @staticmethod
     def build_hl7_adt(
