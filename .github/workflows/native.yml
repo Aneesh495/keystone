@@ -15,6 +15,20 @@ jobs:
           persist-credentials: false
       - name: Test the Python client
         run: python3 -m unittest discover -s clients/python -v
+      - name: Build and verify the installed Python wheel
+        run: |
+          wheel_dir="$RUNNER_TEMP/keystone-wheels"
+          venv="$RUNNER_TEMP/keystone-venv"
+          smoke="$RUNNER_TEMP/keystone-smoke"
+          python3 -m pip wheel --no-deps --wheel-dir "$wheel_dir" ./clients/python
+          python3 -m venv "$venv"
+          "$venv/bin/python" -m pip install --no-index --no-deps "$wheel_dir"/*.whl
+          mkdir -p "$smoke"
+          cp clients/python/test_keystone_client.py "$smoke/"
+          cd "$smoke"
+          "$venv/bin/python" -m unittest -v
+          "$venv/bin/keystone-simulator" --help > help.txt
+          grep -F 'Keystone Synthetic Traffic Simulator' help.txt
       - name: Build and verify staged Linux native outputs
         run: |
           make -j2 build-native

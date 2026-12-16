@@ -22,3 +22,6 @@ dependencies = []
 
 [project.scripts]
 keystone-simulator = "simulator.load_generator:main"
+
+[tool.setuptools.packages.find]
+include = ["keystone_client", "simulator"]
