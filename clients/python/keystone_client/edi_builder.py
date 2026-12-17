@@ -5,6 +5,7 @@ Generates syntactically conformant ASC X12, UN/EDIFACT, HL7 v2, and ISO 20022 pa
 
 from datetime import datetime
 import uuid
+from xml.sax.saxutils import escape, quoteattr
 
 
 class EdiBuilder:
@@ -109,12 +110,12 @@ class EdiBuilder:
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">
     <CstmrCdtTrfInitn>
         <GrpHdr>
-            <MsgId>{msg_id}</MsgId>
+            <MsgId>{escape(msg_id)}</MsgId>
             <CreDtTm>{ts}</CreDtTm>
             <NbOfTxs>1</NbOfTxs>
             <CtrlSum>{amount:.2f}</CtrlSum>
             <InitgPty>
-                <Nm>{debtor_name}</Nm>
+                <Nm>{escape(debtor_name)}</Nm>
             </InitgPty>
         </GrpHdr>
         <PmtInf>
@@ -122,17 +123,17 @@ class EdiBuilder:
             <PmtMtd>TRF</PmtMtd>
             <ReqdExctnDt>{now.strftime("%Y-%m-%d")}</ReqdExctnDt>
             <Dbtr>
-                <Nm>{debtor_name}</Nm>
+                <Nm>{escape(debtor_name)}</Nm>
             </Dbtr>
             <CdtTrfTxInf>
                 <PmtId>
                     <EndToEndId>E2E-REF-7741</EndToEndId>
                 </PmtId>
                 <Amt>
-                    <InstdAmt Ccy="{currency}">{amount:.2f}</InstdAmt>
+                    <InstdAmt Ccy={quoteattr(currency)}>{amount:.2f}</InstdAmt>
                 </Amt>
                 <Cdtr>
-                    <Nm>{creditor_name}</Nm>
+                    <Nm>{escape(creditor_name)}</Nm>
                 </Cdtr>
             </CdtTrfTxInf>
         </PmtInf>

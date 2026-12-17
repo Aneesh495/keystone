@@ -1,5 +1,6 @@
 import io
 import unittest
+from xml.etree import ElementTree
 from unittest.mock import patch
 from urllib.error import HTTPError
 
@@ -30,6 +31,17 @@ class ParseErrorTests(unittest.TestCase):
 
 
 class EdiBuilderTests(unittest.TestCase):
+    def test_iso20022_keeps_company_names_and_ids_as_xml_text(self):
+        payload = EdiBuilder.build_iso20022_pain001(
+            msg_id="R&D batch", debtor_name="A & B Logistics",
+            creditor_name="Müller & Sons",
+        )
+        root = ElementTree.fromstring(payload)
+        ns = {"n": "urn:iso:std:iso:20022:tech:xsd:pain.001.001.09"}
+        self.assertEqual(root.findtext(".//n:MsgId", namespaces=ns), "R&D batch")
+        self.assertEqual(root.findtext(".//n:Dbtr/n:Nm", namespaces=ns), "A & B Logistics")
+        self.assertEqual(root.findtext(".//n:Cdtr/n:Nm", namespaces=ns), "Müller & Sons")
+
     def test_edifact_order_counts_header_and_trailer_in_message_total(self):
         segments = EdiBuilder.build_edifact_orders().splitlines()
         header = next(i for i, line in enumerate(segments) if line.startswith("UNH+"))
