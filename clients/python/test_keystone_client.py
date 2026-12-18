@@ -9,6 +9,25 @@ from keystone_client.edi_builder import EdiBuilder
 
 
 class ParseErrorTests(unittest.TestCase):
+    def test_invalid_success_body_returns_a_failed_parse(self):
+        for body in (b"<html>Maintenance</html>", b"[]", b"null", b"\xff"):
+            with self.subTest(body=body):
+                stream = io.BytesIO(body)
+                with patch("keystone_client.client.urllib.request.urlopen", return_value=stream):
+                    result = KeystoneClient().parse_document("x12", "ISA")
+                self.assertFalse(result.success)
+                self.assertEqual(result.ast, {})
+                self.assertEqual(result.errors, ["Expected a JSON parse result object from Keystone"])
+                self.assertTrue(stream.closed)
+
+    def test_valid_success_body_preserves_parse_result(self):
+        stream = io.BytesIO(b'{"success":true,"ast":{"segments":1},"warnings":["notice"]}')
+        with patch("keystone_client.client.urllib.request.urlopen", return_value=stream):
+            result = KeystoneClient().parse_document("x12", "ISA")
+        self.assertTrue(result.success)
+        self.assertEqual(result.ast, {"segments": 1})
+        self.assertEqual(result.warnings, ["notice"])
+
     def test_proxy_error_without_a_json_envelope_returns_a_failed_parse(self):
         for body in (b"<html>Bad Gateway</html>", b"[]", b""):
             with self.subTest(body=body):
