@@ -41,7 +41,16 @@ class KeystoneClient:
         )
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+                try:
+                    data = json.loads(resp.read().decode("utf-8"))
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    data = None
+                if not isinstance(data, dict):
+                    return ParseResult(
+                        success=False,
+                        ast={},
+                        errors=["Expected a JSON parse result object from Keystone"],
+                    )
                 return ParseResult(
                     success=data.get("success", False),
                     ast=data.get("ast", {}),
