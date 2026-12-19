@@ -1,4 +1,5 @@
 import io
+from contextlib import redirect_stdout
 import unittest
 from xml.etree import ElementTree
 from unittest.mock import patch
@@ -6,6 +7,8 @@ from urllib.error import HTTPError
 
 from keystone_client.client import KeystoneClient
 from keystone_client.edi_builder import EdiBuilder
+from keystone_client.models import HealthStatus, ParseResult
+from simulator.load_generator import main as simulator_main
 
 
 class ParseErrorTests(unittest.TestCase):
@@ -47,6 +50,20 @@ class ParseErrorTests(unittest.TestCase):
             result = KeystoneClient().parse_document("x12", "")
         self.assertEqual(result.errors, ["Missing interchange header"])
         self.assertTrue(stream.closed)
+
+
+class SimulatorTests(unittest.TestCase):
+    def test_cli_dispatches_every_requested_transmission(self):
+        for workers, requests in ((4, 2), (3, 5), (2, 4)):
+            with self.subTest(workers=workers, requests=requests):
+                output = io.StringIO()
+                argv = ["keystone-simulator", "-c", str(workers), "-n", str(requests)]
+                with patch("sys.argv", argv), redirect_stdout(output), \
+                     patch.object(KeystoneClient, "check_health", return_value=HealthStatus("UP", "test")), \
+                     patch.object(KeystoneClient, "parse_document", return_value=ParseResult(True)) as sent:
+                    simulator_main()
+                self.assertEqual(sent.call_count, requests)
+                self.assertIn(f"{requests} / {requests} (100.0%)", output.getvalue())
 
 
 class EdiBuilderTests(unittest.TestCase):

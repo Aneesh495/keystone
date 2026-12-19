@@ -63,12 +63,15 @@ class LoadSimulator:
         health = self.client.check_health()
         print(f"Pre-flight health check: [{health.status}] Version: {health.version}")
 
-        reqs_per_worker = self.total_requests // self.concurrency
+        reqs_per_worker, remainder = divmod(self.total_requests, self.concurrency)
         threads = []
 
         start_time = time.perf_counter()
         for w in range(self.concurrency):
-            t = threading.Thread(target=self._worker, args=(reqs_per_worker, w))
+            count = reqs_per_worker + (1 if w < remainder else 0)
+            if count == 0:
+                continue
+            t = threading.Thread(target=self._worker, args=(count, w))
             threads.append(t)
             t.start()
 
