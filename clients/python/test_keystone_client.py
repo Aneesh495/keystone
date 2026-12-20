@@ -67,6 +67,19 @@ class SimulatorTests(unittest.TestCase):
 
 
 class EdiBuilderTests(unittest.TestCase):
+    def test_x12_control_number_is_zero_padded_in_both_fixed_width_fields(self):
+        payload = EdiBuilder.build_x12_850(control_num="42")
+        header, *_, trailer = payload.splitlines()
+        self.assertEqual(len(header.encode("ascii")), 106)
+        self.assertEqual(header.split("*")[13], "000000042")
+        self.assertEqual(trailer, "IEA*1*000000042~")
+
+    def test_x12_rejects_oversized_fixed_width_elements(self):
+        for kwargs in ({"sender_id": "S" * 16}, {"receiver_id": "R" * 16},
+                       {"control_num": "1234567890"}, {"control_num": "A1"}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                EdiBuilder.build_x12_850(**kwargs)
+
     def test_iso20022_keeps_company_names_and_ids_as_xml_text(self):
         payload = EdiBuilder.build_iso20022_pain001(
             msg_id="R&D batch", debtor_name="A & B Logistics",
