@@ -20,7 +20,15 @@ class EdiBuilder:
         unit_price: float = 24.50,
         control_num: str = "000000001",
     ) -> str:
-        """Constructs an ANSI ASC X12 850 Purchase Order document string."""
+        """Construct an X12 850 with a fixed-width interchange envelope."""
+        for name, identifier in (("sender_id", sender_id), ("receiver_id", receiver_id)):
+            if not 1 <= len(identifier) <= 15 or any(
+                not 32 <= ord(char) <= 126 or char in "*>~" for char in identifier
+            ):
+                raise ValueError(f"{name} must be 1 to 15 printable X12 identifier bytes")
+        if not 1 <= len(control_num) <= 9 or not control_num.isascii() or not control_num.isdecimal():
+            raise ValueError("control_num must be 1 to 9 ASCII digits")
+        control_num = control_num.zfill(9)
         now = datetime.utcnow()
         date_short = now.strftime("%y%m%d")
         date_long = now.strftime("%Y%m%d")
