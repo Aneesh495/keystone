@@ -80,6 +80,17 @@ class EdiBuilderTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 EdiBuilder.build_x12_850(**kwargs)
 
+    def test_iso20022_rejects_nonfinite_currency_amounts(self):
+        for amount in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(amount=amount), self.assertRaisesRegex(ValueError, "finite"):
+                EdiBuilder.build_iso20022_pain001(amount=amount)
+
+    def test_iso20022_formats_the_same_decimal_in_control_sum_and_transfer(self):
+        root = ElementTree.fromstring(EdiBuilder.build_iso20022_pain001(amount=12.5))
+        ns = {"n": "urn:iso:std:iso:20022:tech:xsd:pain.001.001.09"}
+        self.assertEqual(root.findtext(".//n:CtrlSum", namespaces=ns), "12.50")
+        self.assertEqual(root.findtext(".//n:InstdAmt", namespaces=ns), "12.50")
+
     def test_iso20022_keeps_company_names_and_ids_as_xml_text(self):
         payload = EdiBuilder.build_iso20022_pain001(
             msg_id="R&D batch", debtor_name="A & B Logistics",
