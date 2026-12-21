@@ -4,6 +4,7 @@ Generates syntactically conformant ASC X12, UN/EDIFACT, HL7 v2, and ISO 20022 pa
 """
 
 from datetime import datetime
+import math
 import uuid
 from xml.sax.saxutils import escape, quoteattr
 
@@ -111,6 +112,8 @@ class EdiBuilder:
         currency: str = "USD",
     ) -> str:
         """Constructs an ISO 20022 CustomerCreditTransferInitiationV09 (pain.001.001.09) XML string."""
+        if not math.isfinite(amount):
+            raise ValueError("amount must be finite")
         now = datetime.utcnow()
         ts = now.strftime("%Y-%m-%dT%H:%M:%S")
 
