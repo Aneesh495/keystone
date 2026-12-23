@@ -45,7 +45,14 @@ class KeystoneClient:
                     data = json.loads(resp.read().decode("utf-8"))
                 except (json.JSONDecodeError, UnicodeDecodeError):
                     data = None
-                if not isinstance(data, dict):
+                if (not isinstance(data, dict)
+                    or type(data.get("success")) is not bool
+                    or not isinstance(data.get("ast", {}), dict)
+                    or any(not isinstance(data.get(key, []), list)
+                           or any(not (isinstance(item, str) or (isinstance(item, dict)
+                                   and isinstance(item.get("message"), str)))
+                                  for item in data.get(key, []))
+                           for key in ("errors", "warnings"))):
                     return ParseResult(
                         success=False,
                         ast={},
