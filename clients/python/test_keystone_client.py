@@ -23,6 +23,25 @@ class ParseErrorTests(unittest.TestCase):
                 self.assertEqual(result.errors, ["Expected a JSON parse result object from Keystone"])
                 self.assertTrue(stream.closed)
 
+    def test_malformed_result_fields_are_not_treated_as_success(self):
+        for body in (b'{"success":"false"}', b'{"success":1}', b'{"success":true,"ast":[]}',
+                     b'{"success":true,"errors":"missing"}', b'{"success":true,"warnings":[1]}',
+                     b'{"success":true,"ast":null}'):
+            with self.subTest(body=body):
+                with patch("keystone_client.client.urllib.request.urlopen", return_value=io.BytesIO(body)):
+                    result = KeystoneClient().parse_document("x12", "ISA")
+                self.assertIs(result.success, False)
+                self.assertEqual(result.ast, {})
+                self.assertEqual(result.errors, ["Expected a JSON parse result object from Keystone"])
+
+    def test_gateway_structured_diagnostics_are_preserved(self):
+        body = b'{"success":false,"ast":{},"errors":[{"message":"Bad segment","code":"BAD_SEGMENT","line":3}],"warnings":[{"message":"Check count","code":"COUNT"}]}'
+        with patch("keystone_client.client.urllib.request.urlopen", return_value=io.BytesIO(body)):
+            result = KeystoneClient().parse_document("x12", "ISA")
+        self.assertFalse(result.success)
+        self.assertEqual(result.errors, [{"message": "Bad segment", "code": "BAD_SEGMENT", "line": 3}])
+        self.assertEqual(result.warnings, [{"message": "Check count", "code": "COUNT"}])
+
     def test_valid_success_body_preserves_parse_result(self):
         stream = io.BytesIO(b'{"success":true,"ast":{"segments":1},"warnings":["notice"]}')
         with patch("keystone_client.client.urllib.request.urlopen", return_value=stream):

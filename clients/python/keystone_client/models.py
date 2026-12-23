@@ -3,7 +3,7 @@ Keystone Client Data Transfer Objects
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Union
 
 
 @dataclass
@@ -17,8 +17,8 @@ class HealthStatus:
 class ParseResult:
     success: bool
     ast: Dict[str, Any] = field(default_factory=dict)
-    errors: List[str] = field(default_factory=list)
-    warnings: List[str] = field(default_factory=list)
+    errors: List[Union[str, Dict[str, Any]]] = field(default_factory=list)
+    warnings: List[Union[str, Dict[str, Any]]] = field(default_factory=list)
 
 
 @dataclass
