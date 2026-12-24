@@ -29,6 +29,12 @@ class EdiBuilder:
                 raise ValueError(f"{name} must be 1 to 15 printable X12 identifier bytes")
         if not 1 <= len(control_num) <= 9 or not control_num.isascii() or not control_num.isdecimal():
             raise ValueError("control_num must be 1 to 9 ASCII digits")
+        if not po_number or any(not 32 <= ord(char) <= 126 or char in "*>~" for char in po_number):
+            raise ValueError("po_number must contain printable X12 data bytes")
+        if type(item_qty) is not int or item_qty <= 0:
+            raise ValueError("item_qty must be a positive integer")
+        if isinstance(unit_price, bool) or not math.isfinite(unit_price) or unit_price < 0:
+            raise ValueError("unit_price must be finite and nonnegative")
         control_num = control_num.zfill(9)
         now = datetime.utcnow()
         date_short = now.strftime("%y%m%d")

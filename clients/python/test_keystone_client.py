@@ -99,6 +99,19 @@ class EdiBuilderTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 EdiBuilder.build_x12_850(**kwargs)
 
+
+    def test_x12_builder_rejects_invalid_purchase_order_fields(self):
+        for kwargs in ({"po_number":""}, {"po_number":"A*B"}, {"po_number":"A~B"},
+                       {"po_number":"A\nB"}, {"po_number":"A>B"}, {"item_qty":True},
+                       {"item_qty":0}, {"item_qty":-1}, {"item_qty":1.5},
+                       {"unit_price":float("nan")}, {"unit_price":float("inf")},
+                       {"unit_price":-0.01}, {"unit_price":True}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                EdiBuilder.build_x12_850(**kwargs)
+        payload=EdiBuilder.build_x12_850(po_number="PO-42",item_qty=1,unit_price=0.0)
+        self.assertIn("BEG*00*SA*PO-42",payload)
+        self.assertIn("PO1*1*1*EA*0.00",payload)
+
     def test_iso20022_rejects_nonfinite_currency_amounts(self):
         for amount in (float("nan"), float("inf"), float("-inf")):
             with self.subTest(amount=amount), self.assertRaisesRegex(ValueError, "finite"):
